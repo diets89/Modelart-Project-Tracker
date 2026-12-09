@@ -30,6 +30,7 @@ import {
   type Cell,
   type Timesheet
 } from '@shared/timesheet'
+import { allItems, summarize } from '@shared/status'
 import { api, errText } from '../api'
 import { useStore } from '../store'
 import { Avatar, Button, IconButton, StreakChip, cx } from '../ui'
@@ -301,6 +302,7 @@ export function TimesheetPage() {
             </div>
             <div className="grid" style={{ gridTemplateColumns: `56px repeat(${days.length}, minmax(0, 1fr))` }}>
               <div className="relative" style={{ height: rows * ROW }}>
+                <HourBands first={first} last={last} />
                 <OffHours first={first} last={last} />
                 {Array.from({ length: rows / 2 + 1 }, (_, h) => (
                   <span key={h} className="absolute right-2 -translate-y-1/2 font-mono text-[10.5px] text-faint" style={{ top: h * 2 * ROW }}>
@@ -319,6 +321,7 @@ export function TimesheetPage() {
                     backgroundImage: `repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW * 2 - 1}px, var(--line) ${ROW * 2 - 1}px, var(--line) ${ROW * 2}px), repeating-linear-gradient(to bottom, transparent 0, transparent ${ROW - 1}px, color-mix(in oklab, var(--line) 45%, transparent) ${ROW - 1}px, color-mix(in oklab, var(--line) 45%, transparent) ${ROW}px)`
                   }}
                 >
+                  <HourBands first={first} last={last} />
                   <OffHours first={first} last={last} />
                   {blocks(d).map((b) => {
                     const act = activity(b.c.a)
@@ -364,7 +367,7 @@ export function TimesheetPage() {
               ))}
             </div>
           </div>
-          <p className="mt-2 text-[12px] text-faint">Drag over the grid to select time, then fill it in on the right. Click a half-hour to change it, double-click to change the whole entry. Shaded rows are outside 08:00 to 17:00; tick Overtime for 04:00 to 01:00. Enter fills, Delete clears.</p>
+          <p className="mt-2 text-[12px] text-faint">Drag over the grid to select time, then fill it in on the right. Click a half-hour to change it, double-click to change the whole entry. Every second hour has a blue band to help you follow the line. Grey rows are outside 08:00 to 17:00; tick Overtime for 04:00 to 01:00. Enter fills, Delete clears.</p>
         </div>
       </div>
 
@@ -393,9 +396,20 @@ function Editor({
   week: string
   hasPrefill: boolean
 }) {
-  const projects = Object.values(useStore((s) => s.docs.projects))
-    .filter((p) => p.status !== 'delivered' || p.id === draft.p)
-    .sort((a, b) => a.name.localeCompare(b.name))
+  const projects = Object.values(useStore((s) => s.docs.projects)).sort((a, b) => a.name.localeCompare(b.name))
+  // Finished projects (every item done, or delivered) sit below the open ones, like the sidebar.
+  const isDone = (p: Project): boolean => {
+    if (p.status === 'delivered') return true
+    const sum = summarize(allItems(p), p.steps)
+    return sum.total > 0 && sum.done === sum.total
+  }
+  const active = projects.filter((p) => !isDone(p))
+  const completed = projects.filter(isDone)
+  const projectOption = (p: Project): React.JSX.Element => (
+    <option key={p.id} value={'p:' + p.id}>
+      {p.code ? `${p.code}  ${p.name}` : p.name}
+    </option>
+  )
   const jobs = useStore((s) => s.jobs)
     .filter((j) => !j.archived || j.id === draft.j)
     .sort((a, b) => a.code.localeCompare(b.code, undefined, { numeric: true }))
@@ -452,13 +466,8 @@ function Editor({
               className="h-9 w-full rounded-lg border border-line bg-panel px-2 text-[13px] outline-none focus:border-accent"
             >
               <option value="">Choose a project</option>
-              <optgroup label="Projects in the tracker">
-                {projects.map((p) => (
-                  <option key={p.id} value={'p:' + p.id}>
-                    {p.code ? `${p.code}  ${p.name}` : p.name}
-                  </option>
-                ))}
-              </optgroup>
+              {active.length > 0 && <optgroup label="Active projects">{active.map(projectOption)}</optgroup>}
+              {completed.length > 0 && <optgroup label="Completed projects">{completed.map(projectOption)}</optgroup>}
               {jobs.length > 0 && (
                 <optgroup label="Job numbers, no tracker">
                   {jobs.map((j) => (
@@ -562,6 +571,24 @@ function AddJob({ projects, onDone }: { projects: Project[]; onDone: (t?: { p?: 
 }
 
 /** Shades the grid before 08:00 and from 17:00, so the working day stands out. */
+/** Every second hour (09:00, 11:00...) gets a light blue band so it's easy to follow a row across. */
+function HourBands({ first, last }: { first: number; last: number }): React.JSX.Element {
+  const starts: number[] = []
+  for (let s = first; s < last; s += 2) if (Math.abs(s / 2) % 2 === 1) starts.push(s)
+  return (
+    <>
+      {starts.map((s) => (
+        <div
+          key={s}
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bg-[color-mix(in_oklab,#2563eb_9%,transparent)]"
+          style={{ top: (s - first) * ROW, height: Math.min(2, last - s) * ROW }}
+        />
+      ))}
+    </>
+  )
+}
+
 function OffHours({ first, last }: { first: number; last: number }): React.JSX.Element {
   const shade = 'pointer-events-none absolute inset-x-0 bg-[color-mix(in_oklab,var(--line)_45%,transparent)]'
   return (

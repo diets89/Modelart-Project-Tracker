@@ -50,7 +50,7 @@ export function ItemPanel({ project, collection, itemId }: { project: Project; c
     const next = steps.find((s) => item.steps[s.id]?.s !== 'done')
     const prev = next ? steps[steps.indexOf(next) - 1] : steps[steps.length - 1]
     const title = next && prev && item.steps[prev.id]?.s === 'done' ? `${item.name}: ${prev.label} done, ready for ${next.label.toLowerCase()}` : item.name
-    const to = next?.id === 'assy' ? item.assyBy : next?.id === 'draw' ? item.drawBy : []
+    const to = next?.id === 'assy' ? item.assyBy : next?.id === 'mach' ? (item.machBy ?? []) : next?.id === 'draw' ? item.drawBy : []
     useStore.getState().composeNotice({ title, ...(to.length ? { to } : {}), projectId: project.id, itemId: item.id })
   }
 
@@ -154,6 +154,11 @@ export function ItemPanel({ project, collection, itemId }: { project: Project; c
         <Block title="Drawing">
           <div className="px-2">
             <PeoplePicker value={item.drawBy} onChange={(drawBy) => update({ drawBy })} />
+          </div>
+        </Block>
+        <Block title="Machining">
+          <div className="px-2">
+            <PeoplePicker value={item.machBy ?? []} onChange={(machBy) => update({ machBy })} />
           </div>
         </Block>
         <Block title="Assembly">

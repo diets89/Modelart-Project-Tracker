@@ -30,6 +30,7 @@ export interface Item {
   qty: string
   lead: string[] // person ids
   drawBy: string[]
+  machBy?: string[] // added in 0.5.7; older items don't have it
   assyBy: string[]
   steps: Record<string, StepStamp> // keyed by step id; missing = not started
   flag: Flag | null

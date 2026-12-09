@@ -1,6 +1,6 @@
-import { ArrowDown, ArrowUp, NotePencil, Trash } from '@phosphor-icons/react'
+import { ArrowDown, ArrowUp, CaretDown, NotePencil, Trash } from '@phosphor-icons/react'
 import { itemStatus } from '@shared/status'
-import type { Collection, Item, Project } from '@shared/types'
+import { FLAG_LABELS, type Collection, type Flag, type Item, type Project } from '@shared/types'
 import { useStore } from '../store'
 import { AvatarStack, IconButton, StatusChip, confirmDelete, cx } from '../ui'
 import { StepCell } from './StepCell'
@@ -25,7 +25,7 @@ export function ItemRow({
   const setOpenItem = useStore((s) => s.setOpenItem)
   const template = project.kind === 'template'
   const status = itemStatus(item, project.steps)
-  const people = [...new Set([...item.lead, ...item.drawBy, ...item.assyBy])]
+  const people = [...new Set([...item.lead, ...item.drawBy, ...(item.machBy ?? []), ...item.assyBy])]
   const selected = openItem === item.id
   const op = (ops: Parameters<typeof dispatch>[2]): void => dispatch(collection, project.id, ops)
 
@@ -72,7 +72,30 @@ export function ItemRow({
           />
         </div>
       ))}
-      <div>{template ? <span className="text-faint">-</span> : <StatusChip status={status} />}</div>
+      <div>
+        {template ? (
+          <span className="text-faint">-</span>
+        ) : (
+          // The chip shows the status; clicking it opens the flag list (same choices as the side panel).
+          <label className="relative inline-flex cursor-pointer items-center gap-0.5" onClick={(e) => e.stopPropagation()} title="Set a flag">
+            <StatusChip status={status} />
+            <CaretDown size={11} className="text-faint opacity-0 group-hover:opacity-100" />
+            <select
+              value={item.flag ?? ''}
+              onChange={(e) => op([{ type: 'item.update', itemId: item.id, patch: { flag: (e.target.value || null) as Flag | null } }])}
+              aria-label={`Flag for ${item.name}`}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            >
+              <option value="">No flag (automatic)</option>
+              {(Object.keys(FLAG_LABELS) as Flag[]).map((f) => (
+                <option key={f} value={f}>
+                  {FLAG_LABELS[f]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+      </div>
       <div className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-muted">
         {item.notes && <NotePencil size={13} className="shrink-0 text-faint" />}
         <span className="truncate">{item.notes}</span>

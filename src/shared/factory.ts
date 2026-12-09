@@ -16,7 +16,7 @@ export function slug(s: string): string {
 }
 
 export function newItem(name: string, at = new Date().toISOString()): Item {
-  return { id: uid('i'), name, qty: '', lead: [], drawBy: [], assyBy: [], steps: {}, flag: null, notes: '', duplicates: '', updatedAt: at }
+  return { id: uid('i'), name, qty: '', lead: [], drawBy: [], machBy: [], assyBy: [], steps: {}, flag: null, notes: '', duplicates: '', updatedAt: at }
 }
 
 export function newGroup(name: string): Group {

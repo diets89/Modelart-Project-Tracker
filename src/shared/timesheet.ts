@@ -178,8 +178,8 @@ export function groupOfItem(p: Project, itemId: string): string | undefined {
 }
 
 // ---------- streaks ----------
-/** Hours that count as a filled-in day. */
-export const FULL_DAY = 7
+/** Hours that count as a filled-in day: the 8-hour workday. */
+export const FULL_DAY = 8
 
 /** Weekdays in a row with a full day logged. Today only counts once it is filled in. */
 export function streak(sheets: Record<string, Timesheet>, person: string, now = new Date()): number {

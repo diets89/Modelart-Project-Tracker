@@ -24,13 +24,13 @@ export async function exportXlsx(p: Project, people: Person[], file: string): Pr
   ws.getCell('A4').value = 'Progress'
   ws.getCell('B4').value = `${Math.round(sum.progress * 100)}%  (${sum.done} of ${sum.total} items complete)`
 
-  const header = ['Section', 'Item', 'QTY', 'Lead', 'Drawing', ...p.steps.map((s) => s.short), 'Assembly', 'Status', 'Notes', 'Duplicates']
+  const header = ['Section', 'Item', 'QTY', 'Lead', 'Drawing', 'Machining', ...p.steps.map((s) => s.short), 'Assembly', 'Status', 'Notes', 'Duplicates']
   const hr = ws.getRow(6)
   hr.values = header
   hr.font = { bold: true }
   hr.border = { bottom: { style: 'thin' } }
 
-  const stepCol0 = 6
+  const stepCol0 = 7
   let r = 7
   for (const s of p.sections) {
     for (const g of s.groups) {
@@ -46,6 +46,7 @@ export async function exportXlsx(p: Project, people: Person[], file: string): Pr
         row.getCell(3).value = i.qty
         row.getCell(4).value = who(i.lead)
         row.getCell(5).value = who(i.drawBy)
+        row.getCell(6).value = who(i.machBy ?? [])
         p.steps.forEach((step, k) => {
           const c = row.getCell(stepCol0 + k)
           const m = i.steps[step.id]?.s

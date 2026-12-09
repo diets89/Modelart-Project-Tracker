@@ -117,6 +117,7 @@ async function main(): Promise<void> {
     const bits = [`${i.name}${i.qty ? ` (qty ${i.qty})` : ''} [${i.id}]`, itemStatus(i, p.steps).label, steps]
     if (i.lead.length) bits.push('lead ' + name(i.lead))
     if (i.drawBy.length) bits.push('drawing ' + name(i.drawBy))
+    if (i.machBy?.length) bits.push('machining ' + name(i.machBy))
     if (i.assyBy.length) bits.push('assembly ' + name(i.assyBy))
     if (i.notes) bits.push('notes: ' + i.notes.replace(/\s+/g, ' '))
     return '- ' + bits.join(' | ')
@@ -312,6 +313,7 @@ async function main(): Promise<void> {
         flag: z.enum(['none', 'hold', 'aw-info', 'aw-mp', 'aw-del']).optional().describe(`none, ${Object.entries(FLAG_LABELS).map(([k, v]) => `${k} = ${v}`).join(', ')}`),
         lead: z.array(z.string()).optional(),
         drawing: z.array(z.string()).optional(),
+        machining: z.array(z.string()).optional(),
         assembly: z.array(z.string()).optional()
       }
     },
@@ -327,6 +329,7 @@ async function main(): Promise<void> {
       if (a.flag) patch.flag = a.flag === 'none' ? null : (a.flag as Flag)
       if (a.lead) patch.lead = await findPeople(a.lead)
       if (a.drawing) patch.drawBy = await findPeople(a.drawing)
+      if (a.machining) patch.machBy = await findPeople(a.machining)
       if (a.assembly) patch.assyBy = await findPeople(a.assembly)
       if (!Object.keys(patch).length) return text('Nothing to change.')
       return text(`${i.name}: ${Object.keys(patch).join(', ')} updated. ` + (await save(p, [{ type: 'item.update', itemId: i.id, patch }])))

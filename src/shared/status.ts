@@ -76,5 +76,5 @@ export function summarize(items: Item[], steps: Step[]): ProjectSummary {
 }
 
 export function involves(item: Item, personId: string): boolean {
-  return item.lead.includes(personId) || item.drawBy.includes(personId) || item.assyBy.includes(personId)
+  return item.lead.includes(personId) || item.drawBy.includes(personId) || (item.machBy ?? []).includes(personId) || item.assyBy.includes(personId)
 }
